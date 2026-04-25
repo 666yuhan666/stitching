@@ -26,7 +26,7 @@ class Images(ABC):
         if not isinstance(images, list):
             raise StitchingError("images must be a list of images or filenames")
         if len(images) == 0:
-            raise StitchingError("images must not be an empty list")
+            raise StitchingError("No files matched the provided pattern.")
 
         if Images.check_list_element_types(images, np.ndarray):
             return _NumpyImages(images, medium_megapix, low_megapix, final_megapix)
@@ -131,9 +131,11 @@ class Images(ABC):
 
     @staticmethod
     def resolve_wildcards(img_names):
-        if len(img_names) == 1:
-            img_names = [i for i in glob(img_names[0]) if not os.path.isdir(i)]
-        return img_names
+        resolved = []
+        for pattern in img_names:
+            matches = [i for i in glob(pattern) if not os.path.isdir(i)]
+            resolved.extend(matches)
+        return resolved
 
     @staticmethod
     def check_list_element_types(list_, type_):
@@ -151,7 +153,7 @@ class _NumpyImages(Images):
     def __init__(self, images, medium_megapix, low_megapix, final_megapix):
         super().__init__(images, medium_megapix, low_megapix, final_megapix)
         if len(images) < 2:
-            raise StitchingError("2 or more Images needed")
+            raise StitchingError("At least 2 images are required for stitching.")
         self._images = images
         self._sizes = [Images.get_image_size(img) for img in images]
         self._sizes_set = True
@@ -173,8 +175,10 @@ class _FilenameImages(Images):
         super().__init__(images, medium_megapix, low_megapix, final_megapix)
         self._names = Images.resolve_wildcards(images)
         self._names_set = True
+        if len(self.names) == 0:
+            raise StitchingError("No files matched the provided pattern.")
         if len(self.names) < 2:
-            raise StitchingError("2 or more Images needed")
+            raise StitchingError("At least 2 images are required for stitching.")
         self._sizes = []
 
     def subset(self, indices):

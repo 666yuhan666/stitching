@@ -298,46 +298,59 @@ __doc__ += "\n" + create_parser().format_help()
 
 
 def main():
-    parser = create_parser()
-    args = parser.parse_args(sys.argv[1:])
-    args_dict = vars(args)
+    try:
+        parser = create_parser()
+        args = parser.parse_args(sys.argv[1:])
+        args_dict = vars(args)
 
-    # Extract In- and Output
-    images = Images.resolve_wildcards(args_dict.pop("images"))
-    feature_masks = Images.resolve_wildcards(args_dict.pop("feature_masks"))
+        # Extract In- and Output
+        images = Images.resolve_wildcards(args_dict.pop("images"))
+        feature_masks = Images.resolve_wildcards(args_dict.pop("feature_masks"))
 
-    verbose = args_dict.pop("verbose")
-    verbose_dir = args_dict.pop("verbose_dir")
-    preview = args_dict.pop("preview")
-    output = args_dict.pop("output")
-    output_params = args_dict.pop("output_params")
+        # Validate input images
+        if len(images) == 0:
+            print("Error: No files matched the provided pattern.", file=sys.stderr)
+            return 1
+        if len(images) < 2:
+            print("Error: At least 2 images are required for stitching.", file=sys.stderr)
+            return 1
 
-    # Create Stitcher
-    affine_mode = args_dict.pop("affine")
+        verbose = args_dict.pop("verbose")
+        verbose_dir = args_dict.pop("verbose_dir")
+        preview = args_dict.pop("preview")
+        output = args_dict.pop("output")
+        output_params = args_dict.pop("output_params")
 
-    if affine_mode:
-        args_dict.update(AffineStitcher.AFFINE_DEFAULTS)
-        stitcher = AffineStitcher(**args_dict)
-    else:
-        stitcher = Stitcher(**args_dict)
+        # Create Stitcher
+        affine_mode = args_dict.pop("affine")
 
-    if verbose:
-        print("stitching " + " ".join(images) + " into " + verbose_dir)
-        os.makedirs(verbose_dir)
-        panorama = stitcher.stitch_verbose(images, feature_masks, verbose_dir)
-    else:
-        print("stitching " + " ".join(images) + " into " + output)
-        panorama = stitcher.stitch(images, feature_masks)
-        cv.imwrite(output, panorama, output_params)
+        if affine_mode:
+            args_dict.update(AffineStitcher.AFFINE_DEFAULTS)
+            stitcher = AffineStitcher(**args_dict)
+        else:
+            stitcher = Stitcher(**args_dict)
 
-    if preview:
-        zoom_x = 600.0 / panorama.shape[1]
-        preview = cv.resize(panorama, dsize=None, fx=zoom_x, fy=zoom_x)
+        if verbose:
+            print("stitching " + " ".join(images) + " into " + verbose_dir)
+            os.makedirs(verbose_dir)
+            panorama = stitcher.stitch_verbose(images, feature_masks, verbose_dir)
+        else:
+            print("stitching " + " ".join(images) + " into " + output)
+            panorama = stitcher.stitch(images, feature_masks)
+            cv.imwrite(output, panorama, output_params)
 
-        cv.imshow(output, preview)
-        cv.waitKey()
-        cv.destroyAllWindows()
+        if preview:
+            zoom_x = 600.0 / panorama.shape[1]
+            preview = cv.resize(panorama, dsize=None, fx=zoom_x, fy=zoom_x)
+
+            cv.imshow(output, preview)
+            cv.waitKey()
+            cv.destroyAllWindows()
+        return 0
+    except Exception as e:
+        print(f"Error: {str(e)}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
