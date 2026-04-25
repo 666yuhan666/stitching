@@ -22,6 +22,7 @@ class Images(ABC):
         medium_megapix=Resolution.MEDIUM.value,
         low_megapix=Resolution.LOW.value,
         final_megapix=Resolution.FINAL.value,
+        max_edge_length=None,
     ):
         if not isinstance(images, list):
             raise StitchingError("images must be a list of images or filenames")
@@ -29,9 +30,9 @@ class Images(ABC):
             raise StitchingError("No files matched the provided pattern.")
 
         if Images.check_list_element_types(images, np.ndarray):
-            return _NumpyImages(images, medium_megapix, low_megapix, final_megapix)
+            return _NumpyImages(images, medium_megapix, low_megapix, final_megapix, max_edge_length)
         elif Images.check_list_element_types(images, str):
-            return _FilenameImages(images, medium_megapix, low_megapix, final_megapix)
+            return _FilenameImages(images, medium_megapix, low_megapix, final_megapix, max_edge_length)
         else:
             raise StitchingError(
                 """invalid images list:
@@ -39,7 +40,7 @@ class Images(ABC):
             )
 
     @abstractmethod
-    def __init__(self, images, medium_megapix, low_megapix, final_megapix):
+    def __init__(self, images, medium_megapix, low_megapix, final_megapix, max_edge_length=None):
         if medium_megapix < low_megapix:
             raise StitchingError(
                 "Medium resolution megapix need to be "
@@ -48,9 +49,9 @@ class Images(ABC):
             )
 
         self._scalers = {}
-        self._scalers["MEDIUM"] = MegapixDownscaler(medium_megapix)
-        self._scalers["LOW"] = MegapixDownscaler(low_megapix)
-        self._scalers["FINAL"] = MegapixDownscaler(final_megapix)
+        self._scalers["MEDIUM"] = MegapixDownscaler(medium_megapix, max_edge_length)
+        self._scalers["LOW"] = MegapixDownscaler(low_megapix, max_edge_length)
+        self._scalers["FINAL"] = MegapixDownscaler(final_megapix, max_edge_length)
         self._scales_set = False
 
         self._sizes_set = False
@@ -150,8 +151,8 @@ class Images(ABC):
 
 
 class _NumpyImages(Images):
-    def __init__(self, images, medium_megapix, low_megapix, final_megapix):
-        super().__init__(images, medium_megapix, low_megapix, final_megapix)
+    def __init__(self, images, medium_megapix, low_megapix, final_megapix, max_edge_length=None):
+        super().__init__(images, medium_megapix, low_megapix, final_megapix, max_edge_length)
         if len(images) < 2:
             raise StitchingError("At least 2 images are required for stitching.")
         self._images = images
@@ -171,8 +172,8 @@ class _NumpyImages(Images):
 
 
 class _FilenameImages(Images):
-    def __init__(self, images, medium_megapix, low_megapix, final_megapix):
-        super().__init__(images, medium_megapix, low_megapix, final_megapix)
+    def __init__(self, images, medium_megapix, low_megapix, final_megapix, max_edge_length=None):
+        super().__init__(images, medium_megapix, low_megapix, final_megapix, max_edge_length)
         self._names = Images.resolve_wildcards(images)
         self._names_set = True
         if len(self.names) == 0:

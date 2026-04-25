@@ -58,6 +58,16 @@ def create_parser():
         type=float,
     )
     parser.add_argument(
+        "--max_edge_length",
+        action="store",
+        default=None,
+        help="Maximum edge length for images before feature extraction. "
+        "If specified, images will be downscaled so that the largest edge "
+        "does not exceed this value. This can reduce memory usage and "
+        "processing time for large images. Default is None (no limit).",
+        type=int,
+    )
+    parser.add_argument(
         "--detector",
         action="store",
         default=FeatureDetector.DEFAULT_DETECTOR,
