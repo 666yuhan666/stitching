@@ -45,6 +45,7 @@ class Stitcher:
         "blend_strength": Blender.DEFAULT_BLEND_STRENGTH,
         "timelapse": Timelapser.DEFAULT_TIMELAPSE,
         "timelapse_prefix": Timelapser.DEFAULT_TIMELAPSE_PREFIX,
+        "max_edge_length": None,
     }
 
     def __init__(self, **kwargs):
@@ -60,6 +61,7 @@ class Stitcher:
         self.medium_megapix = args.medium_megapix
         self.low_megapix = args.low_megapix
         self.final_megapix = args.final_megapix
+        self.max_edge_length = args.max_edge_length
         if args.detector in ("orb", "sift"):
             self.detector = FeatureDetector(args.detector, nfeatures=args.nfeatures)
         else:
@@ -93,7 +95,7 @@ class Stitcher:
 
     def stitch(self, images, feature_masks=[]):
         self.images = Images.of(
-            images, self.medium_megapix, self.low_megapix, self.final_megapix
+            images, self.medium_megapix, self.low_megapix, self.final_megapix, self.max_edge_length
         )
 
         imgs = self.resize_medium_resolution()
@@ -135,7 +137,7 @@ class Stitcher:
             return self.detector.detect(imgs)
         else:
             feature_masks = Images.of(
-                feature_masks, self.medium_megapix, self.low_megapix, self.final_megapix
+                feature_masks, self.medium_megapix, self.low_megapix, self.final_megapix, self.max_edge_length
             )
             feature_masks = list(feature_masks.resize(Images.Resolution.MEDIUM))
             feature_masks = [Images.to_binary(mask) for mask in feature_masks]
