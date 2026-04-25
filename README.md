@@ -48,6 +48,10 @@ starting with "IMG" and ending with ".jpg"
 `stitch img1.jpg img2.jpg img3.jpg`
 stitches the 3 explicit files of the current directory
 
+Limit image size before feature extraction with `--max_edge_length`:
+`stitch *.jpg --max_edge_length 2000`
+This can reduce memory usage and processing time for large images.
+
 Enable verbose mode with `stitch *.jpg -v`.
 This will create a folder where all intermediate results are stored so that
 you can find out where there are problems with your images, if any
